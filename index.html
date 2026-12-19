@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FINAL NEWS CHANNEL — Головні новини України та світу</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dark: '#351281',
+                            light: '#4A11B5',
+                            gold: '#E8DC1E',
+                            crimson: '#7B0B0E',
+                            bg: '#F4F4F8'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Montserrat', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Анімація біжучого рядка */
+        @keyframes ticker {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            animation: ticker 35s linear infinite;
+        }
+        .ticker-track:hover {
+            animation-play-state: paused;
+        }
+
+        /* Пульсуюча точка прямого ефіру */
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.25); }
+        }
+        .live-dot {
+            animation: livePulse 1.6s ease-in-out infinite;
+        }
+
+        /* Кастомний скролбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1a1033;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #351281;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #E8DC1E;
+        }
+    </style>
+</head>
+<body class="bg-brand-bg text-slate-900 dark:bg-[#0f0a1d] dark:text-slate-100 font-sans transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- Toast-сповіщення -->
+    <div id="toast" class="fixed bottom-6 right-6 z-[100] hidden transform transition-all duration-300 translate-y-4 opacity-0">
+        <div class="bg-brand-dark dark:bg-brand-gold text-white dark:text-brand-dark px-5 py-3 rounded-xl shadow-2xl border border-brand-gold/40 dark:border-brand-dark font-semibold text-sm flex items-center gap-3">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage">Повідомлення</span>
+        </div>
+    </div>
+
+    <!-- 1. ВЕРХНЯ ПАНЕЛЬ (Top Bar) -->
+    <div class="bg-[#23095b] text-white border-b border-brand-gold/20 text-xs sm:text-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-3">
+            <!-- Дата та статус прямого ефіру -->
+            <div class="flex items-center gap-3 sm:gap-5 overflow-hidden">
+                <span id="currentDate" class="text-slate-200 font-medium hidden md:inline whitespace-nowrap"></span>
+                <button id="liveBtn" type="button" class="flex items-center gap-2 bg-brand-crimson hover:bg-[#991014] text-white font-bold px-3 py-1 rounded-md text-xs tracking-wider uppercase transition shadow-sm shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-red-400 live-dot"></span>
+                    <span>ПРЯМИЙ ЕФІР</span>
+                </button>
+            </div>
+
+            <!-- Пошук та перемикач теми -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="relative hidden sm:block">
+                    <input id="searchInput" type="text" placeholder="Пошук новин..." 
+                        class="w-44 lg:w-64 bg-white/10 hover:bg-white/15 focus:bg-white text-white focus:text-slate-900 placeholder-slate-300 focus:placeholder-slate-500 text-xs rounded-lg pl-8 pr-3 py-1.5 outline-none transition border border-white/15 focus:border-brand-gold">
+                    <svg class="w-3.5 h-3.5 text-slate-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+
+                <!-- Кнопка закладок -->
+                <button id="bookmarksFilterBtn" type="button" title="Збережені новини"
+                    class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-brand-gold hover:text-brand-dark text-white transition text-xs font-semibold">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                    </svg>
+                    <span id="bookmarksCount" class="bg-brand-gold text-brand-dark px-1.5 py-0.2 rounded-full text-[10px] font-bold">0</span>
+                </button>
+
+                <!-- Перемикач теми -->
+                <button id="themeToggle" type="button" aria-label="Перемкнути тему"
+                    class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-brand-gold transition">
+                    <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"></path>
+                    </svg>
+                    <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. ГОЛОВНА НАВІГАЦІЯ (Header) -->
+    <header class="bg-gradient-to-r from-brand-dark via-brand-light to-brand-dark shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
+            
+            <!-- Фірмовий логотип FINAL NEWS CHANNEL (точно за зразком) -->
+            <a href="#" id="logoHome" class="block shrink-0 group focus:outline-none" aria-label="FINAL NEWS CHANNEL - На головну">
+                <div class="border-[3px] border-brand-gold bg-brand-dark w-[184px] sm:w-[205px] shadow-lg transition-transform duration-200 group-hover:scale-[1.02]">
+                    <div class="px-2.5 pt-1.5 pb-1 text-left">
+                        <div class="font-display font-black text-brand-gold text-[26px] sm:text-[29px] leading-[0.9] tracking-[0.06em]">FINAL</div>
+                        <div class="w-full h-[2px] bg-white my-[3px]"></div>
+                        <div class="font-display font-black text-brand-gold text-[34px] sm:text-[38px] leading-[0.88] tracking-[0.03em]">NEWS</div>
+                    </div>
+                    <div class="bg-brand-crimson border-t-[3px] border-brand-gold py-[3px] px-1 text-center">
+                        <span class="font-display font-extrabold text-white text-[11px] sm:text-[12px] tracking-[0.42em] pl-[0.42em] block leading-none">CHANNEL</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Мобільний пошук -->
+            <div class="relative w-full sm:hidden">
+                <input id="searchInputMobile" type="text" placeholder="Пошук новин..." 
+                    class="w-full bg-white/15 text-white placeholder-slate-200 text-sm rounded-lg pl-9 pr-3 py-2 outline-none border border-white/20 focus:border-brand-gold">
+                <svg class="w-4 h-4 text-slate-200 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </div>
+
+            <!-- Категорії меню -->
+            <nav id="categoryNav" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 no-scrollbar" aria-label="Категорії новин">
+                <!-- Генерується JS -->
+            </nav>
+        </div>
+    </header>
+
+    <!-- 3. БІЖУЧИЙ РЯДОК (Breaking News Ticker) -->
+    <div class="bg-brand-crimson text-white border-b-2 border-brand-gold overflow-hidden shadow-md">
+        <div class="max-w-7xl mx-auto flex items-center">
+            <div class="bg-brand-gold text-brand-dark font-display font-black text-xs sm:text-sm px-3 sm:px-4 py-2 uppercase tracking-wider shrink-0 z-10 shadow-md flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-brand-crimson live-dot"></span>
+                ТЕРМІНОВО:
+            </div>
+            <div class="overflow-hidden flex-1 py-2">
+                <div id="tickerContent" class="ticker-track text-xs sm:text-sm font-medium whitespace-nowrap">
+                    <!-- Генерується JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ОСНОВНИЙ КОНТЕНТ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+
+        <!-- 4. ГОЛОВНИЙ БЛОК (Hero Section) -->
+        <section id="heroSection" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Велика головна новина (8 колонок) -->
+            <div id="heroMainCard" class="lg:col-span-8">
+                <!-- Генерується JS -->
+            </div>
+
+            <!-- Колонка "Останні новини" (4 колонки) -->
+            <aside class="lg:col-span-4 bg-white dark:bg-[#1a1230] rounded-2xl shadow-sm border border-slate-200/80 dark:border-white/10 flex flex-col overflow-hidden">
+                <div class="bg-brand-dark px-5 py-3.5 border-b-2 border-brand-gold flex items-center justify-between">
+                    <h2 class="font-display font-extrabold text-white text-base tracking-wide uppercase flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 bg-brand-gold rounded-sm"></span>
+                        Останні новини
+                    </h2>
+                    <span class="text-xs text-brand-gold font-semibold">Стрічка</span>
+                </div>
+                <div id="latestFeed" class="divide-y divide-slate-100 dark:divide-white/10 overflow-y-auto max-h-[420px] flex-1">
+                    <!-- Генерується JS -->
+                </div>
+            </aside>
+        </section>
+
+        <!-- 5. ОСНОВНА СІТКА НОВИН (News Grid) -->
+        <section class="space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-brand-dark/15 dark:border-white/15 pb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-1.5 h-7 bg-brand-gold rounded-full"></div>
+                    <h2 id="gridTitle" class="font-display font-black text-xl sm:text-2xl text-brand-dark dark:text-white tracking-tight">
+                        Всі новини
+                    </h2>
+                    <span id="resultsCount" class="text-xs font-semibold bg-brand-dark/10 dark:bg-white/10 text-brand-dark dark:text-brand-gold px-2.5 py-1 rounded-full">
+                        0 матеріалів
+                    </span>
+                </div>
+                <button id="resetFiltersBtn" type="button" class="hidden text-xs font-semibold text-brand-crimson dark:text-brand-gold hover:underline">
+                    Скинути фільтри ×
+                </button>
+            </div>
+
+            <!-- Сітка карток -->
+            <div id="newsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Генерується JS -->
+            </div>
+
+            <!-- Повідомлення про відсутність результатів -->
+            <div id="emptyState" class="hidden text-center py-16 bg-white dark:bg-[#1a1230] rounded-2xl border border-slate-200 dark:border-white/10">
+                <svg class="w-12 h-12 mx-auto text-slate-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path>
+                </svg>
+                <p class="text-lg font-bold text-slate-700 dark:text-slate-200">Новин за вашим запитом не знайдено</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Спробуйте змінити категорію або пошуковий запит.</p>
+            </div>
+
+            <!-- Кнопка "Завантажити ще" -->
+            <div class="text-center pt-2">
+                <button id="loadMoreBtn" type="button" class="hidden px-8 py-3 rounded-xl bg-brand-dark hover:bg-brand-light text-white font-display font-bold text-sm tracking-wide uppercase border-2 border-brand-gold shadow-lg transition transform hover:-translate-y-0.5">
+                    Завантажити ще новини
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 7. ФУТЕР -->
+    <footer class="bg-brand-dark text-white border-t-4 border-brand-gold mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                <!-- Логотип та опис -->
+                <div class="md:col-span-4 space-y-4">
+                    <div class="border-[3px] border-brand-gold bg-[#260a63] w-[190px]">
+                        <div class="px-2.5 pt-1.5 pb-1 text-left">
+                            <div class="font-display font-black text-brand-gold text-[26px] leading-[0.9] tracking-[0.06em]">FINAL</div>
+                            <div class="w-full h-[2px] bg-white my-[3px]"></div>
+                            <div class="font-display font-black text-brand-gold text-[34px] leading-[0.88] tracking-[0.03em]">NEWS</div>
+                        </div>
+                        <div class="bg-brand-crimson border-t-[3px] border-brand-gold py-[3px] px-1 text-center">
+                            <span class="font-display font-extrabold text-white text-[11px] tracking-[0.42em] pl-[0.42em] block leading-none">CHANNEL</span>
+                        </div>
+                    </div>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        <strong>Final News Channel</strong> — незалежний інформаційний телеканал та цифрова медіаплатформа. Оперативні факти, глибока аналітика та головні події України й світу 24/7.
+                    </p>
+                </div>
+
+                <!-- Розділи -->
+                <div class="md:col-span-4">
+                    <h3 class="font-display font-bold text-brand-gold uppercase text-sm tracking-wider mb-4">Розділи каналу</h3>
+                    <ul id="footerCategories" class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-sm text-slate-200">
+                        <!-- Генерується JS -->
+                    </ul>
+                </div>
+
+                <!-- Підписка на розсилку -->
+                <div class="md:col-span-4 space-y-3">
+                    <h3 class="font-display font-bold text-brand-gold uppercase text-sm tracking-wider">Підписка на дайджест</h3>
+                    <p class="text-slate-300 text-sm">Отримуйте головні новини дня на вашу електронну пошту щоранку.</p>
+                    <form id="newsletterForm" class="flex flex-col sm:flex-row gap-2 pt-1" novalidate>
+                        <input id="newsletterEmail" type="email" placeholder="Ваш email..." required
+                            class="flex-1 px-3.5 py-2.5 rounded-lg bg-white/10 border border-white/25 text-white placeholder-slate-300 text-sm focus:outline-none focus:border-brand-gold focus:bg-white/15">
+                        <button type="submit" class="px-5 py-2.5 rounded-lg bg-brand-gold hover:bg-[#f4ea38] text-brand-dark font-display font-extrabold text-xs uppercase tracking-wider transition shrink-0">
+                            Підписатися
+                        </button>
+                    </form>
+                    <p id="newsletterFeedback" class="text-xs font-medium hidden"></p>
+                </div>
+            </div>
+
+            <div class="border-t border-white/15 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
+                <p>© 2026 FINAL NEWS CHANNEL. Усі права захищено.</p>
+                <p>Створено для оперативного та достовірного інформування.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 6. МОДАЛЬНЕ ВІКНО ЧИТАННЯ СТАТТІ (Article Reader) -->
+    <div id="articleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-[#1a1230] w-full max-w-3xl max-h-[92vh] rounded-2xl shadow-2xl border border-slate-200 dark:border-brand-gold/30 overflow-hidden flex flex-col animate-fadeIn">
+            <!-- Шапка модального вікна -->
+            <div class="bg-brand-dark px-5 py-3 flex items-center justify-between border-b-2 border-brand-gold shrink-0">
+                <span id="modalCategory" class="text-xs font-display font-extrabold uppercase tracking-wider bg-brand-gold text-brand-dark px-2.5 py-1 rounded"></span>
+                <div class="flex items-center gap-2">
+                    <button id="modalBookmarkBtn" type="button" class="text-white hover:text-brand-gold transition p-1.5 rounded-lg bg-white/10" title="Зберегти в закладки">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                        </svg>
+                    </button>
+                    <button id="modalShareBtn" type="button" class="flex items-center gap-1.5 text-xs font-semibold text-white hover:text-brand-dark hover:bg-brand-gold bg-white/10 px-3 py-1.5 rounded-lg transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        <span>Поділитися</span>
+                    </button>
+                    <button id="closeArticleModal" type="button" class="text-white hover:text-brand-gold transition p-1 rounded-lg hover:bg-white/10" aria-label="Закрити">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Тіло статті -->
+            <div class="overflow-y-auto p-5 sm:p-8 space-y-6">
+                <div class="space-y-3">
+                    <h2 id="modalTitle" class="font-display font-black text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight"></h2>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                        <span id="modalAuthor" class="font-semibold text-brand-dark dark:text-brand-gold"></span>
+                        <span>•</span>
+                        <span id="modalTime"></span>
+                        <span>•</span>
+                        <span id="modalReadTime"></span>
+                    </div>
+                </div>
+
+                <div class="rounded-xl overflow-hidden shadow-md bg-brand-dark">
+                    <img id="modalImage" src="" alt="" class="w-full h-56 sm:h-72 object-cover" onerror="this.src='https://placehold.co/800x450/351281/E8DC1E?text=FINAL+NEWS'">
+                </div>
+
+                <div id="modalBody" class="space-y-4 text-slate-700 dark:text-slate-200 text-base leading-relaxed">
+                    <!-- Абзаци статті -->
+                </div>
+
+                <!-- Схожі новини -->
+                <div class="pt-6 border-t border-slate-200 dark:border-white/15">
+                    <h3 class="font-display font-bold text-sm uppercase tracking-wider text-brand-dark dark:text-brand-gold mb-4">Читайте також</h3>
+                    <div id="relatedArticles" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Генерується JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО ПРЯМОГО ЕФІРУ -->
+    <div id="liveModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-[#160b33] w-full max-w-3xl rounded-2xl shadow-2xl border-2 border-brand-gold overflow-hidden">
+            <div class="bg-brand-crimson px-5 py-3 flex items-center justify-between border-b border-brand-gold">
+                <div class="flex items-center gap-2.5 text-white font-display font-black uppercase tracking-wider text-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-400 live-dot"></span>
+                    FINAL NEWS CHANNEL — Прямий ефір
+                </div>
+                <button id="closeLiveModal" type="button" class="text-white hover:text-brand-gold p-1 rounded-lg hover:bg-white/10 transition" aria-label="Закрити плеєр">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <!-- Імітація ефірного плеєра -->
+            <div class="relative aspect-video bg-gradient-to-br from-[#23095b] via-[#351281] to-[#12062e] flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-brand-crimson/90 border-2 border-brand-gold flex items-center justify-center mb-4 shadow-xl">
+                    <svg class="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                </div>
+                <h3 class="font-display font-black text-white text-xl sm:text-2xl tracking-wide">Інформаційний марафон 24/7</h3>
+                <p class="text-brand-gold text-sm font-medium mt-2">В ефірі: Головний випуск новин — підсумки дня та включення кореспондентів</p>
+                <div class="mt-5 flex items-center gap-3 text-xs text-slate-300 bg-black/35 px-4 py-1.5 rounded-full border border-white/15">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span>HD 1080p • Глядачів онлайн: 14 820</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ДАНІ НОВИН ---
+        const CATEGORIES = ['Всі новини', 'Політика', 'Економіка', 'Світ', 'Технології', 'Спорт', 'Культура'];
+
+        const NEWS_DATA = [
+            {
+                id: 1,
+                category: 'Політика',
+                title: 'Парламент ухвалив пакет реформ для цифровізації державних сервісів у 2027 році',
+                excerpt: 'Новий законопроєкт передбачає повний перехід ключових муніципальних послуг у мобільний формат та посилення кіберзахисту реєстрів.',
+                body: [
+                    'Верховна Рада підтримала у другому читанні комплексний законопроєкт щодо розширення екосистеми цифрових послуг. За документ проголосували 284 народні депутати.',
+                    'Згідно з оновленою дорожньою картою, уже в першому півріччі наступного року громадяни зможуть оформлювати будівельні дозволи, довідки про реєстрацію та субсидії без відвідування установ.',
+                    'Окремий розділ закону присвячено стандартам захисту персональних даних та резервному копіюванню державних реєстрів на хмарних серверах партнерів у Європейському Союзі.'
+                ],
+                author: 'Олександр Мельник',
+                time: '10 хв тому',
+                readTime: '3 хв читання',
+                isHero: true,
+                breaking: true,
+                image: 'https://placehold.co/960x540/351281/E8DC1E?text=ПОЛІТИКА+•+РЕФОРМИ'
+            },
+            {
+                id: 2,
+                category: 'Економіка',
+                title: 'Експорт української ІТ-галузі показав стабільне зростання у четвертому кварталі',
+                excerpt: 'Попри глобальні виклики, технологічний сектор залишається одним із головних драйверів валютних надходжень країни.',
+                body: [
+                    'За попередніми підсумками року, обсяг експорту комп’ютерних та інженерних послуг зріс на 6,4% порівняно з аналогічним періодом минулого року.',
+                    'Найбільшу частку замовлень традиційно формують компанії зі США, Великої Британії, Німеччини та країн Скандинавії. Значний інтерес інвесторів викликають рішення у сфері штучного інтелекту та кібербезпеки.',
+                    'Економісти прогнозують, що у 2027 році сектор продовжить нарощувати присутність на ринках Центральної Європи.'
+                ],
+                author: 'Марія Коваленко',
+                time: '28 хв тому',
+                readTime: '4 хв читання',
+                isHero: false,
+                breaking: true,
+                image: 'https://placehold.co/640x400/4A11B5/FFFFFF?text=ЕКОНОМІКА+•+ІТ'
+            },
+            {
+                id: 3,
+                category: 'Технології',
+                title: 'Європейські інженери презентували нове покоління твердотільних акумуляторів',
+                excerpt: 'Батареї забезпечують до 900 км запасу ходу для електромобілів та заряджаються від 10% до 80% лише за 12 хвилин.',
+                body: [
+                    'Консорціум європейських дослідницьких центрів представив комерційний прототип твердотільного акумулятора з рекордною щільністю енергії.',
+                    'Нова технологія усуває ризик перегріву та дозволяє суттєво зменшити вагу батарейного блоку, що відкриває нові можливості не лише для автопрому, а й для легкої авіації.',
+                    'Серійне виробництво першої лінійки заплановано на початок 2028 року.'
+                ],
+                author: 'Дмитро Бондар',
+                time: '1 год тому',
+                readTime: '3 хв читання',
+                isHero: false,
+                breaking: true,
+                image: 'https://placehold.co/640x400/23095b/E8DC1E?text=ТЕХНОЛОГІЇ'
+            },
+            {
+                id: 4,
+                category: 'Світ',
+                title: 'У Женеві завершився міжнародний саміт із питань кліматичної безпеки',
+                excerpt: 'Понад 90 країн домовилися про прискорене фінансування проєктів відновлюваної енергетики та модернізацію електромереж.',
+                body: [
+                    'Делегати саміту підписали спільну декларацію, яка передбачає створення міжнародного фонду для підтримки «зеленої» енергетики у країнах, що розвиваються.',
+                    'Учасники також погодили нові стандарти моніторингу викидів за допомогою супутникових систем реального часу.',
+                    'Наступна зустріч міністрів довкілля відбудеться восени у Стокгольмі.'
+                ],
+                author: 'Ірина Савченко',
+                time: '2 год тому',
+                readTime: '3 хв читання',
+                isHero: false,
+                breaking: false,
+                image: 'https://placehold.co/640x400/7B0B0E/FFFFFF?text=СВІТ+•+САМІТ'
+            },
+            {
+                id: 5,
+                category: 'Спорт',
+                title: 'Збірна України з біатлону здобула бронзову медаль в естафеті етапу Кубка світу',
+                excerpt: 'Фантастичний фінішний етап та бездоганна стрільба дозволили українській команді піднятися на подіум.',
+                body: [
+                    'На етапі Кубка світу український квартет показав один із найкращих результатів сезону, використавши лише чотири додаткові патрони на вісім вогневих рубежів.',
+                    'У напруженій боротьбі за третє місце український фінішер випередив суперника з Франції на 2,4 секунди.',
+                    'Тренерський штаб відзначив високу психологічну стійкість команди та правильний вибір лижної змазки на складну трасу.'
+                ],
+                author: 'Тарас Шевчук',
+                time: '3 год тому',
+                readTime: '2 хв читання',
+                isHero: false,
+                breaking: true,
+                image: 'https://placehold.co/640x400/351281/FFFFFF?text=СПОРТ+•+БІАТЛОН'
+            },
+            {
+                id: 6,
+                category: 'Культура',
+                title: 'У Києві відкрилася масштабна ретроспектива українського модернізму',
+                excerpt: 'Понад 120 полотен, архівні ескізи та мультимедійні інсталяції об’єднано в єдиний виставковий простір.',
+                body: [
+                    'Нова експозиція знайомить відвідувачів із ключовими етапами розвитку українського авангарду та модернізму ХХ століття.',
+                    'Особливою родзинкою виставки стала інтерактивна зона, де можна побачити процес реставрації творів мистецтва та почути коментарі мистецтвознавців.',
+                    'Виставка триватиме до кінця лютого.'
+                ],
+                author: 'Олена Гриценко',
+                time: '4 год тому',
+                readTime: '3 хв читання',
+                isHero: false,
+                breaking: false,
+                image: 'https://placehold.co/640x400/4A11B5/E8DC1E?text=КУЛЬТУРА'
+            },
+            {
+                id: 7,
+                category: 'Економіка',
+                title: 'Національний банк оприлюднив оновлений прогноз інфляції на найближчі два квартали',
+                excerpt: 'Регулятор очікує поступове уповільнення цінового тиску завдяки стабілізації енергосистеми та врожаю.',
+                body: [
+                    'У свіжому макроекономічному огляді зазначається, що ділова активність бізнесу залишається стійкою, а банківська система зберігає високий рівень ліквідності.',
+                    'Очікується, що споживча інфляція рухатиметься в межах прогнозованого коридору, що дозволить підтримувати стабільні умови для кредитування малого й середнього бізнесу.'
+                ],
+                author: 'Марія Коваленко',
+                time: '5 год тому',
+                readTime: '3 хв читання',
+                isHero: false,
+                breaking: false,
+                image: 'https://placehold.co/640x400/2b0f6b/E8DC1E?text=ЕКОНОМІКА'
+            },
+            {
+                id: 8,
+                category: 'Технології',
+                title: 'Новий супутниковий інтернет-сервіс розпочинає тестування прямої мобільної зв’язку',
+                excerpt: 'Технологія дозволить звичайним смартфонам надсилати повідомлення у регіонах без покриття наземних вишок.',
+                body: [
+                    'Випробування нової орбітальної мережі проходять у гірських районах та на морських маршрутах. Звичайні телефони автоматично підключаються до супутника при втраті сигналу.',
+                    'Оператори зазначають, що першочергово послуга буде корисною для рятувальних служб та мандрівників.'
+                ],
+                author: 'Дмитро Бондар',
+                time: '6 год тому',
+                readTime: '2 хв читання',
+                isHero: false,
+                breaking: false,
+                image: 'https://placehold.co/640x400/1e0a4d/FFFFFF?text=КОСМОС+І+ЗВЯЗОК'
+            },
+            {
+                id: 9,
+                category: 'Світ',
+                title: 'У Токіо запустили перший автономний маршрут безпілотних електробусів',
+                excerpt: 'Пілотний проєкт з’єднав головний залізничний хаб із діловим кварталом та працює у цілодобовому режимі.',
+                body: [
+                    'Транспортні засоби оснащені комплексом лідарів, камер високої роздільної здатності та системами миттєвої взаємодії зі світлофорами.',
+                    'Міська влада планує розширити мережу до 15 маршрутів протягом наступних двох років.'
+                ],
+                author: 'Ірина Савченко',
+                time: '7 год тому',
+                readTime: '2 хв читання',
+                isHero: false,
+                breaking: false,
+                image: 'https://placehold.co/640x400/7B0B0E/E8DC1E?text=СВІТ+•+ТРАНСПОРТ'
+            }
+        ];
+
+        // --- СТАН ДОДАТКУ ---
+        let state = {
+            category: 'Всі новини',
+            search: '',
+            onlyBookmarks: false,
+            visibleCount: 6,
+            bookmarks: JSON.parse(localStorage.getItem('fnc_bookmarks') || '[]'),
+            currentArticleId: null
+        };
+
+        // --- ДОПОМІЖНІ ФУНКЦІЇ ---
+        function formatUkrainianDate() {
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            const formatted = now.toLocaleDateString('uk-UA', options);
+            return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toastMessage');
+            msg.textContent = message;
+            toast.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2600);
+        }
+
+        function copyTextFallback(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+        }
+
+        function toggleBookmark(id, e) {
+            if (e) e.stopPropagation();
+            const idx = state.bookmarks.indexOf(id);
+            if (idx === -1) {
+                state.bookmarks.push(id);
+                showToast('Додано в закладки');
+            } else {
+                state.bookmarks.splice(idx, 1);
+                showToast('Видалено із закладок');
+            }
+            localStorage.setItem('fnc_bookmarks', JSON.stringify(state.bookmarks));
+            updateBookmarksBadge();
+            renderGrid();
+            if (state.currentArticleId === id) {
+                updateModalBookmarkIcon(id);
+            }
+        }
+
+        function updateBookmarksBadge() {
+            document.getElementById('bookmarksCount').textContent = state.bookmarks.length;
+        }
+
+        // --- РЕНДЕРИНГ ---
+        function renderNavigation() {
+            const nav = document.getElementById('categoryNav');
+            const footerNav = document.getElementById('footerCategories');
+
+            nav.innerHTML = CATEGORIES.map(cat => {
+                const isActive = state.category === cat && !state.onlyBookmarks;
+                return `<button type="button" data-category="${cat}"
+                    class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-display font-bold whitespace-nowrap transition
+                    ${isActive 
+                        ? 'bg-brand-gold text-brand-dark shadow-md' 
+                        : 'text-white hover:bg-white/15 hover:text-brand-gold'}">
+                    ${cat}
+                </button>`;
+            }).join('');
+
+            footerNav.innerHTML = CATEGORIES.slice(1).map(cat => `
+                <li>
+                    <button type="button" data-category="${cat}" class="hover:text-brand-gold transition text-left">
+                        → ${cat}
+                    </button>
+                </li>
+            `).join('');
+
+            document.querySelectorAll('[data-category]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.category = btn.getAttribute('data-category');
+                    state.onlyBookmarks = false;
+                    state.visibleCount = 6;
+                    renderNavigation();
+                    renderGrid();
+                    document.getElementById('gridTitle').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                });
+            });
+        }
+
+        function renderTicker() {
+            const breaking = NEWS_DATA.filter(n => n.breaking);
+            const itemsHtml = breaking.map(n => `
+                <button type="button" data-open-id="${n.id}" class="inline-flex items-center hover:text-brand-gold transition mx-5">
+                    <span class="text-brand-gold mr-2">◆</span>
+                    <span>${n.title}</span>
+                </button>
+            `).join('');
+            // Дублюємо для безшовного скролу
+            document.getElementById('tickerContent').innerHTML = itemsHtml + itemsHtml;
+            document.querySelectorAll('#tickerContent [data-open-id]').forEach(btn => {
+                btn.addEventListener('click', () => openArticle(Number(btn.dataset.openId)));
+            });
+        }
+
+        function renderHero() {
+            const hero = NEWS_DATA.find(n => n.isHero) || NEWS_DATA[0];
+            document.getElementById('heroMainCard').innerHTML = `
+                <article data-open-id="${hero.id}" class="group relative h-full min-h-[340px] sm:min-h-[420px] rounded-2xl overflow-hidden shadow-lg cursor-pointer bg-brand-dark border border-slate-200/50 dark:border-white/10 flex flex-col justify-end">
+                    <img src="${hero.image}" alt="${hero.title}" 
+                        class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        onerror="this.src='https://placehold.co/960x540/351281/E8DC1E?text=FINAL+NEWS'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#13062e] via-[#13062e]/70 to-transparent"></div>
+                    <div class="relative z-10 p-5 sm:p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="bg-brand-gold text-brand-dark font-display font-black text-xs px-2.5 py-1 rounded uppercase tracking-wider">
+                                Головне
+                            </span>
+                            <span class="bg-brand-crimson text-white font-semibold text-xs px-2.5 py-1 rounded">
+                                ${hero.category}
+                            </span>
+                            <span class="text-slate-200 text-xs font-medium">${hero.time}</span>
+                        </div>
+                        <h1 class="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-white leading-tight group-hover:text-brand-gold transition">
+                            ${hero.title}
+                        </h1>
+                        <p class="text-slate-200 text-sm sm:text-base max-w-2xl line-clamp-2">
+                            ${hero.excerpt}
+                        </p>
+                    </div>
+                </article>
+            `;
+
+            const latestList = NEWS_DATA.slice(1, 7);
+            document.getElementById('latestFeed').innerHTML = latestList.map(item => `
+                <article data-open-id="${item.id}" class="p-4 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer transition group">
+                    <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
+                        <span class="font-bold text-brand-crimson dark:text-brand-gold uppercase tracking-wide">${item.category}</span>
+                        <span class="text-slate-500 dark:text-slate-400 font-medium">${item.time}</span>
+                    </div>
+                    <h3 class="font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-brand-light dark:group-hover:text-brand-gold leading-snug transition">
+                        ${item.title}
+                    </h3>
+                </article>
+            `).join('');
+
+            document.querySelectorAll('#heroSection [data-open-id]').forEach(el => {
+                el.addEventListener('click', () => openArticle(Number(el.dataset.openId)));
+            });
+        }
+
+        function renderGrid() {
+            let filtered = NEWS_DATA.filter(item => {
+                if (state.onlyBookmarks && !state.bookmarks.includes(item.id)) return false;
+                if (!state.onlyBookmarks && state.category !== 'Всі новини' && item.category !== state.category) return false;
+                if (state.search.trim() !== '') {
+                    const q = state.search.toLowerCase();
+                    return item.title.toLowerCase().includes(q) || item.excerpt.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+                }
+                return true;
+            });
+
+            // Заголовок секції
+            const titleEl = document.getElementById('gridTitle');
+            titleEl.textContent = state.onlyBookmarks ? 'Збережені новини' : state.category;
+            document.getElementById('resultsCount').textContent = `${filtered.length} матеріалів`;
+
+            const resetBtn = document.getElementById('resetFiltersBtn');
+            if (state.onlyBookmarks || state.category !== 'Всі новини' || state.search.trim() !== '') {
+                resetBtn.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+            }
+
+            const grid = document.getElementById('newsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const loadMoreBtn = document.getElementById('loadMoreBtn');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                loadMoreBtn.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const visibleItems = filtered.slice(0, state.visibleCount);
+
+            grid.innerHTML = visibleItems.map(item => {
+                const isSaved = state.bookmarks.includes(item.id);
+                return `
+                <article data-open-id="${item.id}" class="bg-white dark:bg-[#1a1230] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl border border-slate-200/80 dark:border-white/10 transition duration-300 flex flex-col cursor-pointer group">
+                    <div class="relative h-48 overflow-hidden bg-brand-dark">
+                        <img src="${item.image}" alt="${item.title}"
+                            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            onerror="this.src='https://placehold.co/640x400/351281/E8DC1E?text=FINAL+NEWS'">
+                        <span class="absolute top-3 left-3 bg-brand-dark/90 border border-brand-gold/60 text-brand-gold text-[11px] font-display font-bold uppercase tracking-wider px-2.5 py-1 rounded-md">
+                            ${item.category}
+                        </span>
+                        <button type="button" data-bookmark-id="${item.id}" title="${isSaved ? 'Видалити із закладок' : 'Зберегти'}"
+                            class="absolute top-3 right-3 p-2 rounded-lg backdrop-blur-sm transition ${isSaved ? 'bg-brand-gold text-brand-dark' : 'bg-black/45 text-white hover:bg-brand-gold hover:text-brand-dark'}">
+                            <svg class="w-4 h-4" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col">
+                        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
+                            <span>${item.time}</span>
+                            <span>•</span>
+                            <span>${item.readTime}</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white leading-snug mb-2 group-hover:text-brand-light dark:group-hover:text-brand-gold transition">
+                            ${item.title}
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 mb-4 flex-1">
+                            ${item.excerpt}
+                        </p>
+                        <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-xs font-semibold">
+                            <span class="text-slate-500 dark:text-slate-400">${item.author}</span>
+                            <span class="text-brand-dark dark:text-brand-gold group-hover:translate-x-1 transition-transform">Читати →</span>
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+
+            // Події карток
+            grid.querySelectorAll('[data-open-id]').forEach(card => {
+                card.addEventListener('click', () => openArticle(Number(card.dataset.openId)));
+            });
+            grid.querySelectorAll('[data-bookmark-id]').forEach(btn => {
+                btn.addEventListener('click', (e) => toggleBookmark(Number(btn.dataset.bookmarkId), e));
+            });
+
+            if (filtered.length > state.visibleCount) {
+                loadMoreBtn.classList.remove('hidden');
+            } else {
+                loadMoreBtn.classList.add('hidden');
+            }
+        }
+
+        // --- МОДАЛЬНІ ВІКНА ---
+        function updateModalBookmarkIcon(id) {
+            const btn = document.getElementById('modalBookmarkBtn');
+            const isSaved = state.bookmarks.includes(id);
+            btn.className = isSaved 
+                ? 'text-brand-dark bg-brand-gold transition p-1.5 rounded-lg'
+                : 'text-white hover:text-brand-gold transition p-1.5 rounded-lg bg-white/10';
+            btn.querySelector('svg').setAttribute('fill', isSaved ? 'currentColor' : 'none');
+        }
+
+        function openArticle(id) {
+            const article = NEWS_DATA.find(n => n.id === id);
+            if (!article) return;
+
+            state.currentArticleId = id;
+            document.getElementById('modalCategory').textContent = article.category;
+            document.getElementById('modalTitle').textContent = article.title;
+            document.getElementById('modalAuthor').textContent = article.author;
+            document.getElementById('modalTime').textContent = article.time;
+            document.getElementById('modalReadTime').textContent = article.readTime;
+            document.getElementById('modalImage').src = article.image;
+            document.getElementById('modalImage').alt = article.title;
+            document.getElementById('modalBody').innerHTML = article.body.map(p => `<p>${p}</p>`).join('');
+
+            updateModalBookmarkIcon(id);
+
+            // Схожі новини
+            const related = NEWS_DATA.filter(n => n.id !== id).slice(0, 2);
+            document.getElementById('relatedArticles').innerHTML = related.map(r => `
+                <button type="button" data-related-id="${r.id}" class="text-left p-3 rounded-xl bg-slate-50 dark:bg-white/5 hover:bg-brand-dark/5 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 transition group">
+                    <span class="text-[11px] font-bold text-brand-crimson dark:text-brand-gold uppercase">${r.category}</span>
+                    <div class="font-bold text-sm text-slate-900 dark:text-white group-hover:text-brand-light dark:group-hover:text-brand-gold mt-1 line-clamp-2">${r.title}</div>
+                </button>
+            `).join('');
+
+            document.querySelectorAll('[data-related-id]').forEach(btn => {
+                btn.addEventListener('click', () => openArticle(Number(btn.dataset.relatedId)));
+            });
+
+            const modal = document.getElementById('articleModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeArticle() {
+            const modal = document.getElementById('articleModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+            state.currentArticleId = null;
+        }
+
+        // --- ІНІЦІАЛІЗАЦІЯ ---
+        window.addEventListener('DOMContentLoaded', () => {
+            // Дата
+            document.getElementById('currentDate').textContent = formatUkrainianDate();
+
+            // Тема
+            if (localStorage.getItem('fnc_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            document.getElementById('themeToggle').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('fnc_theme', isDark ? 'dark' : 'light');
+            });
+
+            // Пошук (десктоп + мобільний)
+            const handleSearch = (val) => {
+                state.search = val;
+                state.visibleCount = 6;
+                renderGrid();
+            };
+            const searchDesktop = document.getElementById('searchInput');
+            const searchMobile = document.getElementById('searchInputMobile');
+            searchDesktop.addEventListener('input', (e) => {
+                searchMobile.value = e.target.value;
+                handleSearch(e.target.value);
+            });
+            searchMobile.addEventListener('input', (e) => {
+                searchDesktop.value = e.target.value;
+                handleSearch(e.target.value);
+            });
+
+            // Кнопка закладок
+            document.getElementById('bookmarksFilterBtn').addEventListener('click', () => {
+                state.onlyBookmarks = !state.onlyBookmarks;
+                renderNavigation();
+                renderGrid();
+                document.getElementById('gridTitle').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+
+            // Скидання фільтрів
+            document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+                state.category = 'Всі новини';
+                state.search = '';
+                state.onlyBookmarks = false;
+                state.visibleCount = 6;
+                searchDesktop.value = '';
+                searchMobile.value = '';
+                renderNavigation();
+                renderGrid();
+            });
+
+            // Логотип повертає до всіх новин
+            document.getElementById('logoHome').addEventListener('click', (e) => {
+                e.preventDefault();
+                state.category = 'Всі новини';
+                state.onlyBookmarks = false;
+                state.search = '';
+                searchDesktop.value = '';
+                searchMobile.value = '';
+                renderNavigation();
+                renderGrid();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // Завантажити ще
+            document.getElementById('loadMoreBtn').addEventListener('click', () => {
+                state.visibleCount += 6;
+                renderGrid();
+            });
+
+            // Модальне вікно статті
+            document.getElementById('closeArticleModal').addEventListener('click', closeArticle);
+            document.getElementById('articleModal').addEventListener('click', (e) => {
+                if (e.target.id === 'articleModal') closeArticle();
+            });
+            document.getElementById('modalBookmarkBtn').addEventListener('click', () => {
+                if (state.currentArticleId) toggleBookmark(state.currentArticleId);
+            });
+            document.getElementById('modalShareBtn').addEventListener('click', () => {
+                const url = `${window.location.href.split('#')[0]}#news-${state.currentArticleId}`;
+                copyTextFallback(url);
+                showToast('Посилання на статтю скопійовано!');
+            });
+
+            // Модальне вікно прямого ефіру
+            const liveModal = document.getElementById('liveModal');
+            document.getElementById('liveBtn').addEventListener('click', () => {
+                liveModal.classList.remove('hidden');
+                liveModal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            });
+            const closeLive = () => {
+                liveModal.classList.add('hidden');
+                liveModal.classList.remove('flex');
+                document.body.style.overflow = '';
+            };
+            document.getElementById('closeLiveModal').addEventListener('click', closeLive);
+            liveModal.addEventListener('click', (e) => {
+                if (e.target.id === 'liveModal') closeLive();
+            });
+
+            // Закриття модалок по Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeArticle();
+                    closeLive();
+                }
+            });
+
+            // Підписка на розсилку
+            document.getElementById('newsletterForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const emailInput = document.getElementById('newsletterEmail');
+                const feedback = document.getElementById('newsletterFeedback');
+                const email = emailInput.value.trim();
+                const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+                feedback.classList.remove('hidden', 'text-red-300', 'text-brand-gold');
+                if (!isValid) {
+                    feedback.textContent = 'Будь ласка, введіть коректну електронну адресу.';
+                    feedback.classList.add('text-red-300');
+                } else {
+                    feedback.textContent = 'Дякуємо! Ви успішно підписалися на розсилку FINAL NEWS CHANNEL.';
+                    feedback.classList.add('text-brand-gold');
+                    emailInput.value = '';
+                    showToast('Підписку оформлено!');
+                }
+            });
+
+            // Перший рендер
+            updateBookmarksBadge();
+            renderNavigation();
+            renderTicker();
+            renderHero();
+            renderGrid();
+        });
+    </script>
+</body>
+</html>
